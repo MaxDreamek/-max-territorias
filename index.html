@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bloodborne · Территориалки</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23e11d48'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>B</text></svg>" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <!-- ЭКРАН ВХОДА -->
+  <section id="login-view" class="login-view hidden">
+    <form id="login-form" class="login-card" autocomplete="on">
+      <div class="brand brand-lg">
+        <div class="brand-mark">B</div>
+        <div>
+          <div class="brand-name">Bloodborne</div>
+          <div class="brand-sub">Гильдия · Пит боссы</div>
+        </div>
+      </div>
+      <h1>Вход для своих</h1>
+      <p class="muted">Доступ выдаёт администратор гильдии.</p>
+      <label class="field">
+        <span>Логин</span>
+        <input id="login-name" name="username" autocomplete="username" required />
+      </label>
+      <label class="field">
+        <span>Пароль</span>
+        <input id="login-pass" name="password" type="password" autocomplete="current-password" required />
+      </label>
+      <div id="login-error" class="form-error"></div>
+      <button class="btn btn-primary btn-block" type="submit">Войти</button>
+      <div id="demo-hint" class="demo-hint hidden">Демо-режим: <b>admin</b> / <b>admin</b></div>
+    </form>
+  </section>
+
+  <!-- ОСНОВНОЙ ЭКРАН -->
+  <section id="app-view" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">B</div>
+        <div>
+          <div class="brand-name">Bloodborne</div>
+          <div class="brand-sub">Пит боссы</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="clock"><span class="clock-tz">МСК</span><span id="clock">--:--:--</span></div>
+        <button id="admin-btn" class="btn btn-ghost hidden" type="button">Доступы</button>
+        <div class="user-chip"><span class="dot"></span><span id="user-name"></span></div>
+        <button id="logout-btn" class="btn btn-ghost" type="button" title="Выйти">Выйти</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Закрытый раздел гильдии</div>
+          <h1>Территориалки</h1>
+          <p class="muted">Окна респауна, записи киллов и история. Обновляется в реальном времени.</p>
+        </div>
+        <div class="legend">
+          <span class="lg lg-wait">Ожидание</span>
+          <span class="lg lg-soon">Скоро респ</span>
+          <span class="lg lg-open">Окно открыто</span>
+          <span class="lg lg-passed">Время прошло</span>
+        </div>
+      </div>
+
+      <div id="pits" class="pits"></div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>История записей</h2>
+          <span class="muted small">последние 30</span>
+        </div>
+        <div id="log" class="log"></div>
+      </section>
+    </main>
+  </section>
+
+  <!-- ПОПАП: ЗАПИСАТЬ КИЛЛ -->
+  <div id="kill-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <form id="kill-form" class="modal-card">
+      <button type="button" class="modal-x" data-close aria-label="Закрыть">✕</button>
+      <div class="eyebrow">Записать килл</div>
+      <h2 id="kill-title">—</h2>
+      <div class="field-row">
+        <label class="field">
+          <span>Дата (МСК)</span>
+          <input id="kill-date" type="date" required />
+        </label>
+        <label class="field">
+          <span>Время (МСК)</span>
+          <input id="kill-time" type="time" step="1" required />
+        </label>
+        <button id="kill-now" class="btn btn-ghost btn-now" type="button">Сейчас</button>
+      </div>
+      <div id="kill-preview" class="kill-preview"></div>
+      <label class="field">
+        <span>Комментарий</span>
+        <textarea id="kill-comment" rows="2" maxlength="200" placeholder="Например: наш килл, забрали у варов…"></textarea>
+      </label>
+      <div id="kill-error" class="form-error"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close>Отмена</button>
+        <button type="submit" class="btn btn-primary">Сохранить и пересчитать</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ПОПАП: ДОСТУПЫ (только админ) -->
+  <div id="admin-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <button type="button" class="modal-x" data-close aria-label="Закрыть">✕</button>
+      <div class="eyebrow">Администратор</div>
+      <h2>Доступы</h2>
+      <form id="user-form" class="user-form">
+        <label class="field">
+          <span>Логин</span>
+          <input id="new-login" required pattern="[A-Za-z0-9_.\-]{2,32}" title="Латиница, цифры, _ . - (2–32 символа)" />
+        </label>
+        <label class="field">
+          <span>Пароль</span>
+          <div class="pass-wrap">
+            <input id="new-pass" required minlength="6" />
+            <button id="gen-pass" class="btn btn-ghost btn-sm" type="button">Сгенерировать</button>
+          </div>
+        </label>
+        <button class="btn btn-primary" type="submit">Выдать доступ</button>
+      </form>
+      <div id="user-error" class="form-error"></div>
+      <div id="users" class="users"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
