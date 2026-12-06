@@ -13,6 +13,9 @@ export const CONFIG = {
     appId: "1:1063098479918:web:a9519db6f9aeb87d81b6bf",
   },
 
+  // Имя базы Firestore (в консоли Firebase: Firestore → Database → выпадающий список)
+  databaseId: "default",
+
   // Логин администратора (только он может выдавать доступы).
   // В Firebase он создаётся как пользователь  admin@pits.app
   adminLogin: "admin",

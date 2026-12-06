@@ -50,8 +50,7 @@ async function firebaseStore() {
   const fs = await import(`${FB}/firebase-firestore.js`);
   const app = appM.initializeApp(CONFIG.firebase);
   const auth = authM.getAuth(app);
-  // long polling — стабильнее через блокировщики/прокси/медленные сети
-  const db = fs.initializeFirestore(app, { experimentalForceLongPolling: true });
+  const db = CONFIG.databaseId ? fs.getFirestore(app, CONFIG.databaseId) : fs.getFirestore(app);
   const toEmail = (l) => `${l.trim().toLowerCase()}@${CONFIG.loginDomain}`;
 
   return {
