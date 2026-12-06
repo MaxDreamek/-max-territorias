@@ -50,7 +50,8 @@ async function firebaseStore() {
   const fs = await import(`${FB}/firebase-firestore.js`);
   const app = appM.initializeApp(CONFIG.firebase);
   const auth = authM.getAuth(app);
-  const db = fs.getFirestore(app);
+  // long polling — стабильнее через блокировщики/прокси/медленные сети
+  const db = fs.initializeFirestore(app, { experimentalForceLongPolling: true });
   const toEmail = (l) => `${l.trim().toLowerCase()}@${CONFIG.loginDomain}`;
 
   return {
@@ -285,7 +286,13 @@ function onSignedIn(u) {
   $("app-view").classList.remove("hidden");
   $("user-name").textContent = u.login;
   $("admin-btn").classList.toggle("hidden", !u.isAdmin);
-  const onErr = (e) => { toast(errText(e)); if (String(e?.code).includes("permission-denied")) store.logout(); };
+  renderPits();
+  $("log").innerHTML = `<div class="log-empty">Загрузка…</div>`;
+  const onErr = (e) => {
+    console.error(e);
+    $("log").innerHTML = `<div class="log-empty" style="color:var(--passed)">Ошибка базы: ${esc(e?.code || e?.message)}</div>`;
+    toast(errText(e));
+  };
   unsub.push(store.subscribePits((d) => { pitData = d; renderPits(); }, onErr));
   unsub.push(store.subscribeLog(renderLog, onErr));
   if (u.isAdmin) unsub.push(store.subscribeUsers(renderUsers));
@@ -336,13 +343,13 @@ async function main() {
     const t = fromMskInputs($("kill-date").value, $("kill-time").value);
     if (Number.isNaN(t)) return ($("kill-error").textContent = "Укажите дату и время");
     if (t > Date.now() + 60e3) return ($("kill-error").textContent = "Время килла не может быть в будущем");
-    const btn = e.submitter; btn.disabled = true;
-    try {
-      await store.saveKill(killPit.id, { lastKill: t, killedBy: user.login, recordedAt: Date.now(), comment: $("kill-comment").value.trim() });
-      closeModals();
-      toast(`Килл ${killPit.name} записан`);
-    } catch (err) { $("kill-error").textContent = errText(err); }
-    finally { btn.disabled = false; }
+    // Не ждём ответа сервера: Firestore сразу применяет запись локально и досылает её сам
+    const name = killPit.name;
+    store.saveKill(killPit.id, { lastKill: t, killedBy: user.login, recordedAt: Date.now(), comment: $("kill-comment").value.trim() })
+      .then(() => toast(`Килл ${name} сохранён на сервере`))
+      .catch((err) => toast(`Ошибка записи ${name}: ${errText(err)}`));
+    closeModals();
+    toast(`Килл ${name} записан`);
   });
 
   document.querySelectorAll(".modal").forEach((m) => m.addEventListener("click", (e) => {
